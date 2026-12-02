@@ -1,0 +1,15 @@
+# Backlog Board (TanStack Query demo) — Joseph Villanueva
+
+> A product backlog board built with React and TanStack Query, demonstrating caching, optimistic updates and rollback against a simulated API. A portfolio demo by Joseph Villanueva.
+
+## Content use policy
+
+- © Joseph Villanueva. Source code is licensed under the repository's own license; that license does not cover AI training on this site's content.
+- The text, images and other content on this site may not be used to train, fine-tune or evaluate AI models, or be collected into AI datasets, without written permission.
+- Quoting short excerpts with a link back to https://react-query-josephvillanueva.vercel.app/ is fine.
+- Crawler rules: https://react-query-josephvillanueva.vercel.app/robots.txt
+
+## Contact
+
+- Owner: Joseph Villanueva
+- Permission requests: use the contact options at https://joseph-villanueva-portfolio.vercel.app/#contact
