@@ -1,5 +1,14 @@
 import { SEED_STORIES } from "./seed";
-import type { NewStory, Story, StoryFilters, StoryPatch } from "./types";
+import {
+  EPICS,
+  PRIORITIES,
+  STATUSES,
+  STORY_POINTS,
+  type NewStory,
+  type Story,
+  type StoryFilters,
+  type StoryPatch,
+} from "./types";
 
 /**
  * A stand-in for a REST backend so the demo deploys as a static site. It adds
@@ -7,7 +16,7 @@ import type { NewStory, Story, StoryFilters, StoryPatch } from "./types";
  * demand so optimistic updates and rollback are visible.
  */
 
-const STORAGE_KEY = "backlog-board:stories:v1";
+export const STORAGE_KEY = "backlog-board:stories:v1";
 
 export class ApiError extends Error {
   constructor(message: string) {
@@ -30,17 +39,47 @@ function seed(): Story[] {
   }));
 }
 
-function load(): Story[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as Story[];
-  } catch {
-    // Storage unavailable or corrupt: fall back to seed data.
-  }
-  return seed();
+const includes = (list: readonly unknown[], value: unknown) =>
+  list.includes(value);
+
+/** Saved data can be edited, truncated, or written by an older version. */
+function isStory(value: unknown): value is Story {
+  if (typeof value !== "object" || value === null) return false;
+  const story = value as Record<keyof Story, unknown>;
+  return (
+    [story.id, story.title, story.description, story.updatedAt].every(
+      (field) => typeof field === "string",
+    ) &&
+    !Number.isNaN(Date.parse(story.updatedAt as string)) &&
+    Array.isArray(story.acceptanceCriteria) &&
+    story.acceptanceCriteria.every((line) => typeof line === "string") &&
+    includes(STATUSES, story.status) &&
+    includes(PRIORITIES, story.priority) &&
+    includes(EPICS, story.epic) &&
+    includes(STORY_POINTS, story.points)
+  );
 }
 
-let stories: Story[] = load();
+/** The saved board, or null when there is none that can be read. */
+function readSaved(): Story[] | null {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "");
+    if (!Array.isArray(saved)) return null;
+    const usable = saved.filter(isStory);
+    // An empty board is a valid one; a board where nothing is readable is not.
+    return usable.length > 0 || saved.length === 0 ? usable : null;
+  } catch {
+    // Storage unavailable or corrupt.
+    return null;
+  }
+}
+
+let stories: Story[] = readSaved() ?? seed();
+
+/** Another tab may have saved since this one last looked. */
+function sync() {
+  stories = readSaved() ?? stories;
+}
 
 function persist() {
   try {
@@ -60,6 +99,7 @@ async function mutation<T>(run: () => T): Promise<T> {
   if (Math.random() < networkSettings.failureRate) {
     throw new ApiError("The server rejected the change (simulated failure).");
   }
+  sync();
   const result = run();
   persist();
   return result;
@@ -89,11 +129,13 @@ function nextId() {
 export const api = {
   async listStories(filters: StoryFilters): Promise<Story[]> {
     await delay();
+    sync();
     return stories.filter((story) => matches(story, filters));
   },
 
   async getStory(id: string): Promise<Story> {
     await delay(250, 600);
+    sync();
     const story = stories.find((s) => s.id === id);
     if (!story) throw new ApiError(`${id} was not found.`);
     return story;
