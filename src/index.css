@@ -318,6 +318,7 @@ a {
 }
 
 .how summary {
+  min-height: 24px;
   cursor: pointer;
   list-style: revert;
   font-size: 0.9rem;
@@ -535,6 +536,7 @@ textarea:hover {
 }
 
 .card__title button {
+  min-height: 24px;
   background: none;
   border: 0;
   padding: 0;
@@ -633,6 +635,19 @@ textarea:hover {
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
+}
+
+.modal__header > div {
+  min-width: 0;
+}
+
+/* One long word, such as a pasted link, wraps instead of widening the box. */
+.card__title,
+.modal__header h2,
+.modal__description,
+.criteria,
+.toast span {
+  overflow-wrap: anywhere;
 }
 
 .modal__header h2 {
@@ -774,6 +789,25 @@ textarea:hover {
     grid-template-columns: repeat(4, minmax(78%, 1fr));
   }
 
+}
+
+@media (max-width: 380px) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .app-header__actions {
+    gap: 0.25rem;
+  }
+
+  .app-header .btn {
+    padding-inline: 0.65rem;
+  }
+
+  .app-header h1 {
+    font-size: 1.1rem;
+  }
 }
 
 @media (max-width: 560px) {
