@@ -10,9 +10,18 @@ import { usePrefetchStory, useUpdateStory } from "../api/queries";
 interface StoryCardProps {
   story: Story;
   onOpen: (id: string) => void;
+  isDragging: boolean;
+  onDragStart: () => void;
+  onDragEnd: () => void;
 }
 
-export function StoryCard({ story, onOpen }: StoryCardProps) {
+export function StoryCard({
+  story,
+  onOpen,
+  isDragging,
+  onDragStart,
+  onDragEnd,
+}: StoryCardProps) {
   const prefetch = usePrefetchStory();
   const update = useUpdateStory();
   // Pending state for this card only, so one slow save does not dim the board.
@@ -20,16 +29,22 @@ export function StoryCard({ story, onOpen }: StoryCardProps) {
 
   return (
     <article
-      className={`card${isSaving ? " is-saving" : ""}`}
+      className={`card${isSaving ? " is-saving" : ""}${isDragging ? " is-dragging" : ""}`}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", story.id);
+        onDragStart();
+      }}
+      onDragEnd={onDragEnd}
       onMouseEnter={() => prefetch(story.id)}
       onFocus={() => prefetch(story.id)}
     >
-      <div className="card__meta">
-        <span className="card__id">{story.id}</span>
-        <span className={`badge badge--${story.priority}`}>
+      {(story.priority === "critical" || story.priority === "high") && (
+        <span className={`priority priority--${story.priority}`}>
           {PRIORITY_LABELS[story.priority]}
         </span>
-      </div>
+      )}
 
       <h3 className="card__title">
         <button type="button" onClick={() => onOpen(story.id)}>
@@ -38,30 +53,26 @@ export function StoryCard({ story, onOpen }: StoryCardProps) {
       </h3>
 
       <div className="card__footer">
-        <span className="tag">{story.epic}</span>
-        <span className="points" title="Story points">
-          {story.points} pt{story.points === 1 ? "" : "s"}
-        </span>
+        <span>{story.epic}</span>
+        <label className="card__move">
+          <span className="visually-hidden">Move {story.id} to</span>
+          <select
+            value={story.status}
+            onChange={(e) =>
+              update.mutate({
+                id: story.id,
+                patch: { status: e.target.value as Status },
+              })
+            }
+          >
+            {STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABELS[status]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-
-      <label className="card__move">
-        <span className="visually-hidden">Move {story.id} to</span>
-        <select
-          value={story.status}
-          onChange={(e) =>
-            update.mutate({
-              id: story.id,
-              patch: { status: e.target.value as Status },
-            })
-          }
-        >
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {STATUS_LABELS[status]}
-            </option>
-          ))}
-        </select>
-      </label>
     </article>
   );
 }

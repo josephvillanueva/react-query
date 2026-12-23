@@ -22,17 +22,17 @@ export function Toolbar({ filters, onChange, isRefreshing }: ToolbarProps) {
   return (
     <div className="toolbar" role="search">
       <label className="field field--grow">
-        <span className="field__label">Search</span>
+        <span className="visually-hidden">Search</span>
         <input
           type="search"
           value={filters.search}
-          placeholder="Title, ID, or description"
+          placeholder="Search stories"
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
         />
       </label>
 
       <label className="field">
-        <span className="field__label">Priority</span>
+        <span className="visually-hidden">Priority</span>
         <select
           value={filters.priority}
           onChange={(e) =>
@@ -52,7 +52,7 @@ export function Toolbar({ filters, onChange, isRefreshing }: ToolbarProps) {
       </label>
 
       <label className="field">
-        <span className="field__label">Epic</span>
+        <span className="visually-hidden">Epic</span>
         <select
           value={filters.epic}
           onChange={(e) =>
@@ -68,14 +68,15 @@ export function Toolbar({ filters, onChange, isRefreshing }: ToolbarProps) {
         </select>
       </label>
 
-      <button
-        type="button"
-        className="btn btn--ghost"
-        onClick={() => onChange({ search: "", priority: "all", epic: "all" })}
-        disabled={!hasFilters}
-      >
-        Clear filters
-      </button>
+      {hasFilters && (
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={() => onChange({ search: "", priority: "all", epic: "all" })}
+        >
+          Clear filters
+        </button>
+      )}
 
       <span className="sync-indicator" aria-live="polite">
         {isRefreshing ? "Syncing with server..." : ""}
