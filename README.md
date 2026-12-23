@@ -7,10 +7,10 @@ A product backlog board built with React and TanStack Query. It demonstrates how
 ## What to try
 
 1. **Move a story** between columns. The board updates immediately and saves in the background.
-2. Turn on **Simulate failures** and move a few more. Rejected saves roll the board back and explain why.
+2. Open **Demo tools**, turn on **Make some saves fail** and move a few more. Rejected saves roll the board back and explain why.
 3. **Filter** by priority or epic, then switch back. Each filter combination is cached, so returning is instant.
 4. **Open a story.** Its details were prefetched when you hovered, and the dialog renders from cached board data with no spinner.
-5. Click **Open Query Devtools** to inspect every cache entry live.
+5. In **Demo tools**, click **Open Query Devtools** to inspect every cache entry live.
 
 ## Architecture
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useDeferredValue, useState } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useStories, useResetStories } from "./api/queries";
 import { networkSettings } from "./api/mockApi";
 import type { StoryFilters } from "./api/types";
@@ -38,6 +38,30 @@ export default function App() {
   const [showDevtools, setShowDevtools] = useState(false);
   const reset = useResetStories();
 
+  // A details element stays open until told otherwise; close it like a menu.
+  const toolsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const tools = toolsRef.current;
+      if (tools?.open && !tools.contains(event.target as Node)) {
+        tools.open = false;
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const tools = toolsRef.current;
+      if (event.key === "Escape" && tools?.open) {
+        tools.open = false;
+        tools.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
   const toggleFailures = (on: boolean) => {
     networkSettings.failureRate = on ? FAILURE_RATE : 0;
     setFailuresOn(on);
@@ -50,47 +74,51 @@ export default function App() {
       </a>
 
       <header className="app-header">
-        <div className="app-header__intro">
-          <p className="eyebrow">TanStack Query demo</p>
-          <h1>Backlog Board</h1>
-          <p className="byline">
-            Built by{" "}
-            <a href="https://joseph-villanueva-portfolio.vercel.app">
-              Joseph Villanueva
-            </a>
-          </p>
-        </div>
+        <h1>Backlog Board</h1>
 
         <div className="app-header__actions">
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={failuresOn}
-              onChange={(e) => toggleFailures(e.target.checked)}
-            />
-            <span className="switch__track" aria-hidden="true" />
-            <span>Simulate failures</span>
-          </label>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => setShowDevtools((v) => !v)}
-            aria-pressed={showDevtools}
-          >
-            {showDevtools ? "Hide" : "Open"} Query Devtools
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() =>
-              reset.mutate(undefined, {
-                onSuccess: () => showToast("Demo data restored.", "info"),
-              })
-            }
-            disabled={reset.isPending}
-          >
-            {reset.isPending ? "Resetting..." : "Reset demo data"}
-          </button>
+          <details className="tools" ref={toolsRef}>
+            <summary className="btn btn--ghost">Demo tools</summary>
+            <div className="tools__panel">
+              <p className="tools__intro">
+                This board demonstrates TanStack Query. Use these to see how it
+                behaves.
+              </p>
+              <CacheStatus />
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={failuresOn}
+                  onChange={(e) => toggleFailures(e.target.checked)}
+                />
+                <span className="switch__track" aria-hidden="true" />
+                <span>Make some saves fail</span>
+              </label>
+              <div className="tools__row">
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setShowDevtools((v) => !v)}
+                  aria-pressed={showDevtools}
+                >
+                  {showDevtools ? "Hide" : "Open"} Query Devtools
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() =>
+                    reset.mutate(undefined, {
+                      onSuccess: () => showToast("Demo data restored.", "info"),
+                    })
+                  }
+                  disabled={reset.isPending}
+                >
+                  {reset.isPending ? "Resetting..." : "Reset data"}
+                </button>
+              </div>
+              <HowItWorks />
+            </div>
+          </details>
           <button
             type="button"
             className="btn btn--primary"
@@ -102,16 +130,11 @@ export default function App() {
       </header>
 
       <main id="board" className="app-main">
-        <HowItWorks />
-
-        <div className="board-bar">
-          <Toolbar
-            filters={filters}
-            onChange={setFilters}
-            isRefreshing={isFetching && !isPending}
-          />
-          <CacheStatus />
-        </div>
+        <Toolbar
+          filters={filters}
+          onChange={setFilters}
+          isRefreshing={isFetching && !isPending}
+        />
 
         {isPending ? (
           <p className="board-state">Loading backlog...</p>
@@ -128,6 +151,13 @@ export default function App() {
           <Board stories={stories} onOpen={setOpenStoryId} />
         )}
       </main>
+
+      <footer className="app-footer">
+        Built by{" "}
+        <a href="https://joseph-villanueva-portfolio.vercel.app">
+          Joseph Villanueva
+        </a>
+      </footer>
 
       <StoryDialog storyId={openStoryId} onClose={() => setOpenStoryId(null)} />
       <NewStoryDialog open={creating} onClose={() => setCreating(false)} />
